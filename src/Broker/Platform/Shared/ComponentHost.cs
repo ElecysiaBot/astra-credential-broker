@@ -29,7 +29,7 @@ internal sealed class ComponentHost(ComponentHostProfile profile) : IComponentHo
     get
     {
       using var process = Process.GetCurrentProcess();
-      return new(process.Id, process.StartTime.ToUniversalTime().Ticks);
+      return new(process.Id, StartTimeOf(process));
     }
   }
 
@@ -61,6 +61,22 @@ internal sealed class ComponentHost(ComponentHostProfile profile) : IComponentHo
     start.WorkingDirectory = workingDirectory;
     foreach (var argument in arguments) start.ArgumentList.Add(argument);
     return start;
+  }
+
+  // Opaque, per-platform process start token compared only with itself.
+  // Windows keeps the v1 value (UTC ticks of Process.StartTime). On Linux .NET derives
+  // Process.StartTime from boot time computed per call, which differs by microseconds
+  // between processes, so the kernel's exact starttime (clock ticks since boot,
+  // /proc/<pid>/stat field 22) is used instead.
+  private long StartTimeOf(Process process) =>
+    profile.System == ComponentSystem.Linux && OperatingSystem.IsLinux() ? LinuxStartTime(process.Id) : process.StartTime.ToUniversalTime().Ticks;
+
+  internal static long LinuxStartTime(int pid)
+  {
+    var stat = File.ReadAllText("/proc/" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/stat");
+    // The command name (field 2) is parenthesized and may contain spaces or ')'.
+    var fields = stat[(stat.LastIndexOf(')') + 2)..].Split(' ');
+    return long.Parse(fields[19], System.Globalization.CultureInfo.InvariantCulture);
   }
 
   public async Task<int> RunWorker(string executable, string[] arguments)
@@ -106,15 +122,16 @@ internal sealed class ComponentHost(ComponentHostProfile profile) : IComponentHo
     try
     {
       using var process = Process.GetProcessById(endpoint.Pid);
-      return !process.HasExited && process.StartTime.ToUniversalTime().Ticks == endpoint.ProcessStartTime;
+      return !process.HasExited && StartTimeOf(process) == endpoint.ProcessStartTime;
     }
     catch (ArgumentException) { return false; }
+    catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or InvalidOperationException) { return false; }
   }
 
   public async Task TerminateVerified(RuntimeEndpoint endpoint, string expectedExecutable)
   {
     using var process = Process.GetProcessById(endpoint.Pid);
-    Protocol.Require(process.StartTime.ToUniversalTime().Ticks == endpoint.ProcessStartTime &&
+    Protocol.Require(StartTimeOf(process) == endpoint.ProcessStartTime &&
       string.Equals(process.MainModule?.FileName, expectedExecutable, PathComparison), "process-identity-mismatch");
     process.Kill();
     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));

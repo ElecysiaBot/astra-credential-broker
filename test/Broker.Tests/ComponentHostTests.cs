@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Astra.Credentials;
 using Xunit;
 
@@ -113,6 +114,29 @@ public sealed class ComponentHostTests
       Assert.True(File.GetUnixFileMode(target).HasFlag(UnixFileMode.UserExecute));
     }
     finally { Directory.Delete(root, true); }
+  }
+}
+
+public sealed class LinuxProcessIdentityTests
+{
+  [LinuxFact]
+  public async Task LinuxStartTimeIsStableAcrossProcessesAndRejectsReusedPid()
+  {
+    var host = new ComponentHost(ComponentHostProfile.ForRuntime("linux-x64"));
+    using var child = Process.Start(new ProcessStartInfo("/bin/sleep", "30") { UseShellExecute = false })!;
+    try
+    {
+      var token = ComponentHost.LinuxStartTime(child.Id);
+      // Another process (here /bin/cat reading /proc) must derive exactly the same token.
+      using var reader = Process.Start(new ProcessStartInfo("/bin/cat", "/proc/" + child.Id + "/stat") { UseShellExecute = false, RedirectStandardOutput = true })!;
+      var text = await reader.StandardOutput.ReadToEndAsync();
+      Assert.Equal(token.ToString(System.Globalization.CultureInfo.InvariantCulture), text[(text.LastIndexOf(')') + 2)..].Split(' ')[19]);
+      var endpoint = new RuntimeEndpoint(child.Id, token, "", "", "");
+      Assert.True(host.IsProcessAlive(endpoint));
+      Assert.False(host.IsProcessAlive(endpoint with { ProcessStartTime = token + 1 }));
+    }
+    finally { child.Kill(); await child.WaitForExitAsync(); }
+    Assert.False(host.IsProcessAlive(new RuntimeEndpoint(child.Id, 0, "", "", "")));
   }
 }
 
