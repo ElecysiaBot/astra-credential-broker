@@ -234,7 +234,7 @@ public sealed class LinuxPlatformTests : IDisposable
     Assert.Empty(Directory.EnumerateFiles(vault.KeysRoot));
   }
 
-  [Fact]
+  [LinuxFact]
   public void SystemdUnitQuotesPathsAndAppliesHardening()
   {
     var vault = new VaultRegistration(Crypto.RandomId(), "/home/u/vault 100%$x", "", "uid:1000");
