@@ -36,7 +36,7 @@ $ctl status --vault $vault
 `make-manifest` 会运行发布出的 brokerctl，因此 `publish.sh` 只能为本机架构发布（CI 用原生 x64 与 arm64 runner）。发行包为 `astra-credential-broker-<version>-<rid>.tar.gz`，文件直接位于归档根目录并保留可执行位：
 
 ~~~bash
-mkdir -p ~/astra-broker && tar -xzf astra-credential-broker-0.3.1-linux-x64.tar.gz -C ~/astra-broker
+mkdir -p ~/astra-broker && tar -xzf astra-credential-broker-0.3.2-linux-x64.tar.gz -C ~/astra-broker
 ~/astra-broker/brokerctl install-local --source ~/astra-broker
 ~~~
 

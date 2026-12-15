@@ -32,7 +32,7 @@ Astra Credential Broker 是主要为 [AstraConductor](https://github.com/SwingCo
 
 当前完整运行和安装验收支持 **Windows x64** 与 **Linux x64/arm64 桌面环境**（需要 Secret Service，见 [Linux 文档](docs/linux.md)）。无桌面的 Linux 服务器暂不支持；macOS 已有共享的通信与进程管理实现，用户身份、私有目录权限和系统密钥保护仍待补齐。PolyQuota 和 GraphAgent Electron 已接入本地组件。独立发行工作流可生成带签名证明的 Release 草稿，客户端自动下载仍待接入。[发布与下载校验](docs/installation.md#github-release)
 
-组件 `0.3.1` 使用协议 `1`、API `3.1` 和存储格式 v1。任一获准客户端均可发布首个共享版本。发布后 broker 独立解锁，各端分别选择何时接入或退出。升级保留现有 vault、密钥、授权和版本。详细规则见[协议](./docs/protocol.md)与[安装/升级](./docs/installation.md)。
+组件 `0.3.2` 使用协议 `1`、API `3.1` 和存储格式 v1。任一获准客户端均可发布首个共享版本。发布后 broker 独立解锁，各端分别选择何时接入或退出。升级保留现有 vault、密钥、授权和版本。详细规则见[协议](./docs/protocol.md)与[安装/升级](./docs/installation.md)。
 
 ## 从源码试用
 
